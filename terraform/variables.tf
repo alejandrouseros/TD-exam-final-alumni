@@ -1,7 +1,7 @@
 
 variable "gcp-project" {
   description = "GCP project"
-  default     = "exam-458209"
+  default     = ""imat-td-2026-202307631
 }
 
 variable "gcp-network" {
@@ -12,17 +12,17 @@ variable "gcp-network" {
 variable "gcp-region" {
   description = "GCP region"
   type        = string
-  default     = "us-central1"
+  default     = "europe-west4"
 }
 variable "gcp-zone" {
   description = "GCP zone"
   type        = string
-  default     = "us-central1-c"
+  default     = "europe-west4-a"
 }
 variable "gcp-cluster-name" {
   description = "Cluster name"
   type        = string
-  default     = "alvaro-cluster"
+  default     = "repaso-final-cluster"
 }
 
 variable "gcp-node-count" {
