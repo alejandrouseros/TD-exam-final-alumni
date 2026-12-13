@@ -7,8 +7,8 @@ on:
 
 env:
   PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
-  IMAGE_NAME_WEB: grc.io/${{ vars.GCP_PROJECT_ID }}/web
-  IMAGE_NAME_STORAGE: grc.io/${{ vars.GCP_PROJECT_ID }}/storage
+  IMAGE_NAME_WEB: gcr.io/${{ vars.GCP_PROJECT_ID }}/web
+  IMAGE_NAME_STORAGE: gcr.io/${{ vars.GCP_PROJECT_ID }}/storage
   GKE_CLUSTER: repaso-final-cluster
   GKE_ZONE: europe-west4-a
 
@@ -18,15 +18,19 @@ jobs:
     steps:
     - name: Checkout code
       uses: actions/checkout@v3
+
     - name: Authenticate with Google Cloud
       uses: google-github-actions/auth@v2
       with:
         credentials_json: ${{ secrets.GCP_SA_KEY }}
+
     - uses: "google-github-actions/setup-gcloud@v2"
       with:
         install_components: "gke-gcloud-auth-plugin"
+
     - name: Configure Docker
       run: gcloud auth configure-docker gcr.io
+
     - name: Build and push Docker image
       run: |
         docker build -t $IMAGE_NAME_WEB:$GITHUB_SHA source/web/
@@ -37,59 +41,10 @@ jobs:
         docker build -t $IMAGE_NAME_STORAGE:latest source/storage/
         docker push $IMAGE_NAME_STORAGE:$GITHUB_SHA
         docker push $IMAGE_NAME_STORAGE:latest
+
     - name: Deploy to GKE
       run: |
-        name: Deploy to GKE
-
-on:
-  push:
-    branches:
-      - repaso
-
-env:
-  PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
-  IMAGE_NAME_WEB: grc.io/${{ vars.GCP_PROJECT_ID }}/web
-  IMAGE_NAME_STORAGE: grc.io/${{ vars.GCP_PROJECT_ID }}/storage
-  GKE_CLUSTER: repaso-final-cluster
-  GKE_ZONE: europe-west4-a
-
-jobs:
-  deploy:
-    runs-on: ubuntu-latest
-    steps:
-    - name: Checkout code
-      uses: actions/checkout@v3
-    - name: Authenticate with Google Cloud
-      uses: google-github-actions/auth@v2
-      with:
-        credentials_json: ${{ secrets.GCP_SA_KEY }}
-    - uses: "google-github-actions/setup-gcloud@v2"
-      with:
-        install_components: "gke-gcloud-auth-plugin"
-    - name: Configure Docker
-      run: gcloud auth configure-docker gcr.io
-    - name: Build and push Docker image
-      run: |
-        docker build -t $IMAGE_NAME_WEB:$GITHUB_SHA source/web/
-        docker build -t $IMAGE_NAME_WEB:latest source/web/
-        docker push $IMAGE_NAME_WEB:$GITHUB_SHA
-        docker push $IMAGE_NAME_WEB:latest
-        docker build -t $IMAGE_NAME_STORAGE:$GITHUB_SHA source/storage/
-        docker build -t $IMAGE_NAME_STORAGE:latest source/storage/
-        docker push $IMAGE_NAME_STORAGE:$GITHUB_SHA
-        docker push $IMAGE_NAME_STORAGE:latest
-    - name: Deploy to GKE
-      run: |
-        gcloud container clusters get-credentials $GKE_CLUSTER --zone $GKE_ZONE --project $PROJECT_ID
-
-        kubectl apply -f k8s/storage-statefulset.yaml
-        kubectl apply -f k8s/web-deployment.yaml
-
-        kubectl rollout restart statefulset/my-storage
-        kubectl rollout restart deployment/my-deployment
-
-        kubectl rollout status statefulset/my-storage --timeout=300s
-        kubectl rollout status deployment/my-deployment --timeout=300s
+        gcloud container clusters get-credentials "$GKE_CLUSTER" --zone "$GKE_ZONE" --project "$PROJECT_ID"
 
         kubectl apply -f k8s/storage-statefulset.yaml
         kubectl apply -f k8s/web-deployment.yaml
