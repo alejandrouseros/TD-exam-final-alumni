@@ -3,10 +3,14 @@ name: Deploy to GKE
 on:
   push:
     branches:
-      - main
+      - repaso
 
 env:
   PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+  IMAGE_NAME_WEB: grc.io/${{ vars.GCP_PROJECT_ID }}/web
+  IMAGE_NAME_STORAGE: grc.io/${{ vars.GCP_PROJECT_ID }}/storage
+  GKE_CLUSTER: repaso-final-cluster
+  GKE_ZONE: europe-west4-a
 
 jobs:
   deploy:
@@ -35,4 +39,13 @@ jobs:
         docker push $IMAGE_NAME_STORAGE:latest
     - name: Deploy to GKE
       run: |
-        gcloud container clusters get-credentials $GKE_CLUSTER --zone $GKE_ZONE
+        gcloud container clusters get-credentials $GKE_CLUSTER --zone $GKE_ZONE --project $PROJECT_ID
+
+        kubectl apply -f k8s/storage-statefulset.yaml
+        kubectl apply -f k8s/web-deployment.yaml
+
+        kubectl rollout restart statefulset/my-storage
+        kubectl rollout restart deployment/my-deployment
+
+        kubectl rollout status statefulset/my-storage --timeout=300s
+        kubectl rollout status deployment/my-deployment --timeout=300s
