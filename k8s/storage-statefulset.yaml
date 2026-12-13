@@ -1,34 +1,34 @@
 apiVersion: apps/v1
 kind: StatefulSet
 metadata:
-  name: 
+  name: my-storage
 spec:
-  serviceName: ""
+  serviceName: "storage"
   updateStrategy:
     type: RollingUpdate
-  replicas: 
+  replicas: 2
   selector:
     matchLabels:
-      app: 
+      app: storage
   template:
     metadata:
       labels:
-        app: 
+        app: storage
     spec:
       containers:
-        - name: 
-          image: gcr.io/icai2025/storage:latest
-          imagePullPolicy: 
+        - name: storage
+          image: gcr.io/imat-td-2026-202307631/storage:latest
+          imagePullPolicy: Always
           ports:
-            - containerPort: 
+            - containerPort: 3000
           volumeMounts:
-            - name: 
-              mountPath: 
+            - name: storage-volume
+              mountPath: /data
   volumeClaimTemplates:
     - metadata:
         name: storage-volume
       spec:
-        storageClassName: 
+        storageClassName: standard-rwo
         accessModes: ["ReadWriteOnce"]
         resources:
           requests:
@@ -39,8 +39,8 @@ kind: Service
 metadata:
   name: storage
 spec:
-  clusterIP: 
+  clusterIP: None
   selector:
-    app: 
+    app: storage
   ports:
-    - port: 
+    - port: 3000
